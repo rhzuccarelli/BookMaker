@@ -130,15 +130,20 @@ window.BM_FIG = (function () {
         var pts = [[0, 0], [j.thick, 0], [j.thick, j.height - 8], [j.thick - 8, j.height], [0, j.height]];
         s += path(pts.map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl', true);
         s += path([[0, j.height], [0, zTop], [j.thick - 8, zTop], [j.thick - 8, j.height]].map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl ds', true);
-        s += line(cx + m * (off + j.thick + 10) * k, Y(j.boltZ), cx + m * off * k, Y(j.boltZ), 'nd ds');
+        // Sunk screw head on the right, nut on the left.
+        var hw = m > 0 ? D.m4.headH : D.m4.nutH;
+        var x0 = cx + m * (off + j.wall) * k;
+        s += rect(m > 0 ? x0 : x0 - hw * k, Y(j.boltZ) - 3.5 * k, hw * k, 7 * k, 'hw');
+        s += rect(m > 0 ? x0 : x0 - (j.thick - j.wall) * k, Y(j.boltZ) - 4.6 * k, (j.thick - j.wall) * k, 9.2 * k, 'hl ds');
         if (gap) s += arrow(cx + m * (off + j.thick + 30) * k, Y(14), cx + m * (off + j.thick + 8) * k, Y(14));
       });
+      s += line(cx - (bk + gap + j.wall + 6) * k, Y(j.boltZ), cx + (bk + gap + j.wall) * k, Y(j.boltZ), 'nd');
       if (glue) s += '<path class="gl" d="M' + (cx - bk * k) + ' ' + Y(zTop) + 'q' + bk * k + ' -7 ' + 2 * bk * k + ' 0z"/>';
       return s;
     }
     o += line(12, 132, 172, 132) + frame(92, 132, false, 5, false);
     o += text(92, 150, 'spine down, on the table', 'middle');
-    o += line(200, 132, 360, 132) + frame(280, 132, false, 0, false) + text(280, 150, 'tighten both wing nuts', 'middle');
+    o += line(200, 132, 360, 132) + frame(280, 132, false, 0, false) + text(280, 150, 'tighten both screws', 'middle');
     o += frame(468, 88, true, 0, true);
     o += arrow(510, 22, 478, 36) + text(514, 22, 'glue', 'start', 'txa');
     o += text(468, 150, 'turn over, brush glue in', 'middle');

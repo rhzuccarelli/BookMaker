@@ -21,6 +21,14 @@ window.BM_PARTS_FACTORY = function (cad, core) {
   function box(x0, x1, y0, y1, z0, z1) {
     return cad.makeBaseBox(x1 - x0, y1 - y0, z1 - z0).translate([(x0 + x1) / 2, (y0 + y1) / 2, z0]);
   }
+  // Hexagon with a corner pointing up, so the pockets print without sagging.
+  function hex(flats, cx, cy) {
+    var r = flats / Math.sqrt(3);
+    return [0, 1, 2, 3, 4, 5].map(function (i) {
+      var t = Math.PI / 2 + (i * Math.PI) / 3;
+      return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    });
+  }
   function fuseAll(list) {
     return list.reduce(function (a, b) { return a.fuse(b); });
   }
@@ -147,18 +155,22 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var solid = alongX([[0, 0], [T, 0], [T, Z - 8], [T - 8, Z], [0, Z]], -E, h + 2 * E);
     // Setback pads: stand the press on them, spine down, and the spine projects exactly this far.
     solid = solid.fuse(box(-E, -4, 0, T - 8, Z, Z + j.setback)).fuse(box(h + 4, h + E, 0, T - 8, Z, Z + j.setback));
+    /*
+     * Clamp screws. The head end of the jaw takes the screw head, the tail end
+     * takes the nut. Turn a second, identical jaw around and heads face nuts.
+     */
+    var m = D.m4;
+    var deep = T - j.wall;
     [-j.boltX, h + j.boltX].forEach(function (x) {
-      solid = solid.cut(cad.makeCylinder(3.3, T + 2, [x, -1, j.boltZ], [0, 1, 0]));
-      var r = 10.3 / Math.sqrt(3); // M6 hex, 10 mm across flats
-      var hex = [];
-      for (var i = 0; i < 6; i++) hex.push([x + r * Math.cos((i * Math.PI) / 3), j.boltZ + r * Math.sin((i * Math.PI) / 3)]);
-      solid = solid.cut(poly(hex, 'XZ', [0, T + 1, 0]).extrude(6)); // XZ normal is -y
+      solid = solid.cut(cad.makeCylinder(m.hole / 2, T + 2, [x, -1, j.boltZ], [0, 1, 0]));
     });
+    solid = solid.cut(cad.makeCylinder((m.washer + 0.6) / 2, deep + 1, [-j.boltX, j.wall, j.boltZ], [0, 1, 0]));
+    solid = solid.cut(poly(hex(m.nut + 0.2, h + j.boltX, j.boltZ), 'XZ', [0, T + 1, 0]).extrude(deep + 1)); // XZ normal is -y
     if (q.jawCuts.length > 2) {
-      var full = h + 2 * E;
-      solid = solid.cut(cad.makeCylinder(3.3, full + 2, [-E - 1, j.rodY, j.rodZ], [1, 0, 0]));
-      solid = solid.cut(cad.makeCylinder(7.5, j.cbore + 1, [-E - 1, j.rodY, j.rodZ], [1, 0, 0]));
-      solid = solid.cut(cad.makeCylinder(7.5, j.cbore + 1, [h + E - j.cbore, j.rodY, j.rodZ], [1, 0, 0]));
+      // Tie rod: captive nut at the head, nut + washer (room for a 7 mm socket) at the tail.
+      solid = solid.cut(cad.makeCylinder(2.5, h + 2 * E + 2, [-E - 1, j.rodY, j.rodZ], [1, 0, 0]));
+      solid = solid.cut(poly(hex(m.nut + 0.2, j.rodY, j.rodZ), 'YZ', [-E - 1, 0, 0]).extrude(j.cbore + 1));
+      solid = solid.cut(cad.makeCylinder(6, j.cbore + 1, [h + E - j.cbore, j.rodY, j.rodZ], [1, 0, 0]));
     }
     return modules(solid, q.jawCuts, function (i) {
       return poly(outline(q.jawCuts, i, 60, 29, 12, 17, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + 2);
@@ -198,10 +210,18 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     }
     var j = D.jaw;
     var half = q.block / 2;
-    var T = half + j.thick;
-    var buy = [-j.boltX, h + j.boltX].map(function (x) { return cad.makeCylinder(3, 2 * T + 12, [x, T - 4 - (2 * T + 12), j.boltZ], [0, 1, 0]); });
+    var m = D.m4;
+    var buy = [];
+    // One screw goes in from each side: +y at the head, -y at the tail.
+    if (q.screw) [[-j.boltX, 1], [h + j.boltX, -1]].forEach(function (c) {
+      var x = c[0], d = c[1], seat = half + j.wall;
+      buy.push(cad.makeCylinder(m.washer / 2, m.washerH, [x, d * seat, j.boltZ], [0, d, 0]));
+      buy.push(cad.makeCylinder(m.head / 2, m.headH, [x, d * (seat + m.washerH), j.boltZ], [0, d, 0]));
+      buy.push(cad.makeCylinder(2, q.screw, [x, d * (seat + m.washerH), j.boltZ], [0, -d, 0]));
+      buy.push(poly(hex(m.nut, x, j.boltZ), 'XZ', [0, d > 0 ? -seat : seat + m.nutH, 0]).extrude(m.nutH));
+    });
     if (q.rod) {
-      [1, -1].forEach(function (s) { buy.push(cad.makeCylinder(3, q.rod, [(h - q.rod) / 2, s * (half + j.rodY), j.rodZ], [1, 0, 0])); });
+      [1, -1].forEach(function (s) { buy.push(cad.makeCylinder(2, q.rod, [(h - q.rod) / 2, s * (half + j.rodY), j.rodZ], [1, 0, 0])); });
     }
     var a = get('jaw');
     return [

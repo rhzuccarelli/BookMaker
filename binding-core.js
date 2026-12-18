@@ -16,7 +16,9 @@ window.BM_CORE_FACTORY = function () {
     cradle: { apex: 16, floor: 5, reach: 34, arm: 5, base: 30, stem: 8, fence: 6 },
     rule: { height: 12, flat: 0.5, handle: 14, lead: 5 },
     awl: { body: 16, nose: 7, length: 64, travel: 5 },
-    jaw: { thick: 24, height: 44, end: 26, setback: 3, boltX: 13, boltZ: 27, rodY: 13, rodZ: 12, cbore: 8 },
+    jaw: { thick: 24, height: 44, end: 26, setback: 3, boltX: 13, boltZ: 27, wall: 10, rodY: 13, rodZ: 12, cbore: 8 },
+    // M4: DIN 912 cap screw, DIN 934 nut, DIN 125 washer. `thread` is the threaded length of screws over 25 mm.
+    m4: { hole: 4.5, head: 7, headH: 4, nut: 7, nutH: 3.2, washer: 9, washerH: 0.8, thread: 20, lengths: [25, 30, 35, 40, 45, 50, 55, 60, 70, 80] },
     tab: 8, // length of the dovetail that joins two modules
     bedMargin: 6,
     paper: 1, // thickness allowed for a folded pliego at the spine
@@ -130,12 +132,14 @@ window.BM_CORE_FACTORY = function () {
     }
 
     var block = p.pliegos * p.sheets * 2 * 0.1 + p.pliegos * 0.25; // 80–90 g paper + thread swell
-    var need = 2 * D.jaw.thick - 5 + block + 1.6 + 8 + 8; // washer, wing nut, slack to load the book
-    var sizes = [50, 55, 60, 65, 70, 80, 90, 100, 110, 120, 130, 140, 150];
+    // Heads and nuts sit deep in the jaws, so the screw only spans two walls and the book.
+    var m4 = D.m4;
+    var grip = 2 * D.jaw.wall + m4.washerH + block;
+    var need = grip + m4.nutH + 6; // 6 mm of slack to load the book
     out.block = round(block);
-    out.bolt = sizes.filter(function (s) { return s >= need; })[0] || null;
-    out.boltNeed = Math.ceil(need);
-    out.rod = out.jawCuts.length > 2 ? Math.round(h + 2 * E - 4) : 0;
+    out.screw = m4.lengths.filter(function (s) { return s >= need; })[0] || null;
+    out.maxBlock = Math.floor(m4.lengths[m4.lengths.length - 1] - (need - block));
+    out.rod = out.jawCuts.length > 2 ? Math.round(h + 2 * E - 6) : 0;
     var m = p.stitch === 'pamphlet' ? (2 * (h - 2 * p.kettle) + 150) / 1000 : (p.pliegos * h * 1.1 + 300) / 1000;
     out.thread = Math.ceil(m * 10) / 10;
     return out;

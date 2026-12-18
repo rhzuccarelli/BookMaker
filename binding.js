@@ -234,9 +234,12 @@
 
   function shopping(b) {
     var rows = [['sewing needle', 'Ø ' + b.p.needle + ' × ' + b.p.needleLength + ' mm, and a drop of superglue']];
-    rows.push(['clamp bolts', b.q.bolt ? '2 × M6 × ' + b.q.bolt + ' hex head' : '2 × M6 rod, ' + (b.q.boltNeed + 5) + ' mm + 2 nuts']);
-    rows.push(['wing nuts', '2 × M6, with 18 mm washers']);
-    if (b.q.rod) rows.push(['tie rods', '2 × M6 threaded rod, ' + b.q.rod + ' mm'], ['rod ends', '4 × M6 nut + 12 mm washer']);
+    rows.push(['clamp screws', b.q.screw
+      ? '2 × M4 × ' + b.q.screw + ' DIN 912, with M4 washers'
+      : 'none fit: this block is ' + b.q.block + ' mm thick, the press takes ' + b.q.maxBlock]);
+    if (b.q.screw) rows.push(['clamp nuts', '2 × M4']);
+    if (b.q.rod) rows.push(['tie rods', '2 × M4 threaded rod, ' + b.q.rod + ' mm'], ['rod ends', '4 × M4 nut, 2 × M4 washer']);
+    rows.push(['to tighten', '3 mm hex key' + (b.q.rod ? ', 7 mm socket' : '')]);
     return rows;
   }
   function showBuy() {

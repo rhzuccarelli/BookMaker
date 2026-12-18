@@ -673,6 +673,7 @@ canvas:focus-visible,
 .fig .tl { stroke: var(--color-primary); stroke-width: 1; fill: #dedcd3; }
 .fig .tl2 { stroke: var(--color-accent); stroke-width: 1; fill: #d3ddf6; }
 .fig .nd { stroke: var(--color-primary); stroke-width: 1.4; }
+.fig .hw { fill: var(--color-primary); stroke: none; }
 .fig .ac { stroke: var(--color-accent); stroke-width: 1.2; }
 .fig .gl { fill: var(--color-accent); stroke: var(--color-accent); }
 .fig .tape { fill: #dedcd3; stroke: #999; stroke-width: 0.6; }
