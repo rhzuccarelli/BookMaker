@@ -154,18 +154,28 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var Z = j.height;
     var solid = alongX([[0, 0], [T, 0], [T, Z - j.chamfer], [T - j.chamfer, Z], [0, Z]], -E, h + 2 * E);
     // Setback pads: stand the press on them, spine down, and the spine projects exactly this far.
-    solid = solid.fuse(box(-E, -4, 0, T - j.chamfer, Z, Z + j.setback)).fuse(box(h + 4, h + E, 0, T - j.chamfer, Z, Z + j.setback));
+    // Their outer side carries the chamfer on up, so the jaw prints lying on its outer face.
+    var pad = [[0, Z - 1], [T - j.chamfer, Z - 1], [T - j.chamfer, Z], [T - j.chamfer - j.setback, Z + j.setback], [0, Z + j.setback]];
+    solid = solid.fuse(alongX(pad, -E, E - 4)).fuse(alongX(pad, h + 4, E - 4));
     /*
      * Clamp screws. The head end of the jaw takes the screw head, the tail end
      * takes the nut. Turn a second, identical jaw around and heads face nuts.
      */
     var m = D.m4;
-    var deep = T - j.wall;
-    [-j.boltX, h + j.boltX].forEach(function (x) {
-      solid = solid.cut(cad.makeCylinder(m.hole / 2, T + 2, [x, -1, j.boltZ], [0, 1, 0]));
-    });
-    solid = solid.cut(cad.makeCylinder((m.washer + 0.6) / 2, deep + 1, [-j.boltX, j.wall, j.boltZ], [0, 1, 0]));
-    solid = solid.cut(poly(hex(m.nut + 0.2, h + j.boltX, j.boltZ), 'XZ', [0, T + 1, 0]).extrude(deep + 1)); // XZ normal is -y
+    var nutX = h + j.boltX;
+    var A = q.arm;
+    if (A > 0) solid = solid.fuse(box(nutX - j.arm / 2, nutX + j.arm / 2, -A, 1, j.boltZ - j.arm / 2, j.boltZ + j.arm / 2));
+    // Head end: clearance hole, 90° countersink, driver access.
+    var cone = (m.bore - m.hole) / 2;
+    solid = solid.cut(
+      cad.draw([0, -1]).lineTo([m.hole / 2, -1]).lineTo([m.hole / 2, j.wall - cone]).lineTo([m.bore / 2, j.wall]).lineTo([m.bore / 2, T + 1]).lineTo([0, T + 1]).close()
+        .sketchOnPlane('XZ').revolve([0, 0, 1]).rotate(-90, [0, 0, 0], [1, 0, 0]).translate([-j.boltX, 0, j.boltZ])
+    );
+    // Nut end: hex pocket from the outer face, deep into the arm. A 0.2 mm skin closes
+    // it so the printer can bridge there; the screw pushes through it.
+    var nutY = j.seat - A;
+    solid = solid.cut(cad.makeCylinder(m.hole / 2, j.seat - 0.2 + 1, [nutX, -A - 1, j.boltZ], [0, 1, 0]));
+    solid = solid.cut(poly(hex(m.nut + 0.2, nutX, j.boltZ), 'XZ', [0, T + 1, 0]).extrude(T + 1 - nutY)); // XZ normal is -y
     if (q.jawCuts.length > 2) {
       // Tie rod: captive nut at the head, nut + washer (room for a 7 mm socket) at the tail.
       solid = solid.cut(cad.makeCylinder(2.5, h + 2 * E + 2, [-E - 1, j.rodY, j.rodZ], [1, 0, 0]));
@@ -173,15 +183,15 @@ window.BM_PARTS_FACTORY = function (cad, core) {
       solid = solid.cut(cad.makeCylinder(6, j.cbore + 1, [h + E - j.cbore, j.rodY, j.rodZ], [1, 0, 0]));
     }
     return modules(solid, q.jawCuts, function (i) {
-      return poly(outline(q.jawCuts, i, 60, j.boltZ, j.neck, j.head, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + 2);
+      return poly(outline(q.jawCuts, i, 60, j.boltZ, j.neck, j.head, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + q.arm + 2);
     });
   }
 
-  /* Print orientation: rule flat side down, jaw inner face down, the rest as modelled. */
+  /* Print orientation: rule flat side down, jaw outer face down, the rest as modelled. */
   function toBed(tool, s) {
     var o = s.clone();
     if (tool === 'rule' || tool === 'awl') o = o.rotate(180, [0, 0, 0], [1, 0, 0]);
-    if (tool === 'jaw') o = o.rotate(90, [0, 0, 0], [1, 0, 0]);
+    if (tool === 'jaw') o = o.rotate(-90, [0, 0, 0], [1, 0, 0]);
     var b = o.boundingBox.bounds;
     return o.translate([-(b[0][0] + b[1][0]) / 2, -(b[0][1] + b[1][1]) / 2, -b[0][2]]);
   }
@@ -214,12 +224,14 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var m = D.m4;
     var buy = [];
     // One screw goes in from each side: +y at the head, -y at the tail.
-    if (q.screw) [[-j.boltX, 1], [h + j.boltX, -1]].forEach(function (c) {
-      var x = c[0], d = c[1], seat = half + j.wall;
-      buy.push(cad.makeCylinder(m.washer / 2, m.washerH, [x, d * seat, j.boltZ], [0, d, 0]));
-      buy.push(cad.makeCylinder(m.head / 2, m.headH, [x, d * (seat + m.washerH), j.boltZ], [0, d, 0]));
-      buy.push(cad.makeCylinder(2, q.screw, [x, d * (seat + m.washerH), j.boltZ], [0, -d, 0]));
-      buy.push(poly(hex(m.nut, x, j.boltZ), 'XZ', [0, d > 0 ? -seat : seat + m.nutH, 0]).extrude(m.nutH));
+    [[-j.boltX, 1], [h + j.boltX, -1]].forEach(function (c) {
+      var x = c[0], d = c[1], R = m.head / 2;
+      buy.push(
+        cad.draw([0, 0]).lineTo([R, 0]).lineTo([R, -m.rim]).lineTo([2, -m.rim - R + 2]).lineTo([2, -m.length]).lineTo([0, -m.length]).close()
+          .sketchOnPlane('XZ').revolve([0, 0, 1]).rotate(-90 * d, [0, 0, 0], [1, 0, 0]).translate([x, d * (half + q.headTop), j.boltZ])
+      );
+      var y = d * (q.arm - half - j.seat); // face of the nut that pulls
+      buy.push(poly(hex(m.nut, x, j.boltZ), 'XZ', [0, d > 0 ? y : y + m.nutH, 0]).extrude(m.nutH));
     });
     if (q.rod) {
       [1, -1].forEach(function (s) { buy.push(cad.makeCylinder(2, q.rod, [(h - q.rod) / 2, s * (half + j.rodY), j.rodZ], [1, 0, 0])); });

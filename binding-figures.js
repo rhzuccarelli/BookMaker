@@ -114,12 +114,13 @@ window.BM_FIG = (function () {
 
   /* 05 — gluing press: load, tighten, glue */
   function press() {
-    var j = D.jaw;
+    var j = D.jaw, m4 = D.m4;
     var k = 1.2, o = '';
     function frame(cx, base, flip, gap, glue) {
       var Y = function (z) { return flip ? base - z * k : base - (j.height + j.setback - z) * k; };
       var s = '';
       var bk = 6;
+      var hidden = '';
       var zTop = j.height + j.setback;
       var page = 72;
       var y0 = Math.min(Y(zTop), Y(zTop - page));
@@ -130,18 +131,23 @@ window.BM_FIG = (function () {
         var pts = [[0, 0], [j.thick, 0], [j.thick, j.height - j.chamfer], [j.thick - j.chamfer, j.height], [0, j.height]];
         s += path(pts.map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl', true);
         s += path([[0, j.height], [0, zTop], [j.thick - j.chamfer, zTop], [j.thick - j.chamfer, j.height]].map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl ds', true);
-        // Sunk screw head on the right, nut on the left.
-        var hw = m > 0 ? D.m4.headH : D.m4.nutH;
-        var x0 = cx + m * (off + j.wall) * k;
-        s += rect(m > 0 ? x0 : x0 - hw * k, Y(j.boltZ) - 3.5 * k, hw * k, 7 * k, 'hw');
-        s += rect(m > 0 ? x0 : x0 - (j.thick - j.wall) * k, Y(j.boltZ) - 4.6 * k, (j.thick - j.wall) * k, 9.2 * k, 'hl ds');
+        // Driver access on the right, nut pocket on the left.
+        var from = m > 0 ? j.wall : j.seat - 2 * bk + j.squeeze;
+        var r = m > 0 ? m4.bore / 2 : m4.nut / 2;
+        var xa = cx + m * (off + from) * k, xb = cx + m * (off + j.thick) * k;
+        hidden += rect(Math.min(xa, xb), Y(j.boltZ) - r * k, Math.abs(xb - xa), 2 * r * k, 'hl ds');
         if (gap) s += arrow(cx + m * (off + j.thick + 30) * k, Y(14), cx + m * (off + j.thick + 8) * k, Y(14));
       });
-      s += line(cx - (bk + gap + j.wall + 6) * k, Y(j.boltZ), cx + (bk + gap + j.wall) * k, Y(j.boltZ), 'nd');
+      // The arm passes beside the book, so it is drawn dashed over it.
+      var left = cx - (bk + gap) * k, right = cx + (bk + gap) * k, tip = 2 * bk - j.squeeze, head = right + (j.wall - 0.3) * k;
+      s += rect(left, Y(j.boltZ) - (j.arm / 2) * k, tip * k, j.arm * k, 'ar ds') + hidden;
+      s += line(head - m4.length * k, Y(j.boltZ), head, Y(j.boltZ), 'nd');
+      s += '<path class="hw" d="M' + f(head) + ' ' + f(Y(j.boltZ) - 3.75 * k) + 'v' + f(7.5 * k) + 'l' + f(-2.2 * k) + ' ' + f(-1.75 * k) + 'v' + f(-4 * k) + 'z"/>';
+      s += rect(left + (tip - j.seat - m4.nutH) * k, Y(j.boltZ) - 3.5 * k, m4.nutH * k, 7 * k, 'hw');
       if (glue) s += '<path class="gl" d="M' + (cx - bk * k) + ' ' + Y(zTop) + 'q' + bk * k + ' -7 ' + 2 * bk * k + ' 0z"/>';
       return s;
     }
-    o += line(12, 132, 172, 132) + frame(92, 132, false, 5, false);
+    o += line(12, 132, 172, 132) + frame(92, 132, false, 1.5, false);
     o += text(92, 150, 'spine down, on the table', 'middle');
     o += line(200, 132, 360, 132) + frame(280, 132, false, 0, false) + text(280, 150, 'tighten both screws', 'middle');
     o += frame(468, 88, true, 0, true);

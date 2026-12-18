@@ -62,7 +62,8 @@ book:
 Set the spine height, the stitch (one pliego, link stitch, on tapes, or your own
 holes), the needle and the print bed. Parts longer than the bed are split into
 modules that join with dovetails; the press jaws are also pulled together by an
-M4 threaded rod. The press closes with two M4 DIN 912 screws. Every part downloads as **STEP** (real solids, not a mesh) and
+M4 threaded rod. The press closes with two M4 × 16
+DIN 965 screws; its jaws are sized for the thickness of the block. Every part downloads as **STEP** (real solids, not a mesh) and
 **STL** (turned the way it should be printed), one by one or all in a `.zip`.
 
 After imposing a PDF, *make the binding tools* carries its size over.
