@@ -171,6 +171,11 @@
       summary.appendChild(rowEl);
     });
 
+    // Hand the book over to the binding tab.
+    $('#toBinding').onclick = function () {
+      window.BM_BINDING.useBook({ spine: result.spineMm, pliegos: result.signatures, sheets: signatureSize / 4 });
+    };
+
     resultCard.hidden = false;
     resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }

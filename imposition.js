@@ -172,6 +172,7 @@
       sheets: plan.sides.length / 2,
       blanksAdded: plan.padded - sourcePages,
       gutterMm: gutter / MM_TO_PT,
+      spineMm: sheetH / MM_TO_PT, // height of the folded book, used by the binding tab
     };
   }
 
