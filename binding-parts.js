@@ -74,7 +74,7 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var fence = right.concat(left);
     var solid = alongX(trough, 0, h).fuse(alongX(fence, -c.fence, c.fence));
     return modules(solid, q.cradleCuts, function (i) {
-      return poly(outline(q.cradleCuts, i, 60, 0, 18, 24, q.p.clearance), 'XY', [0, 0, -1]).extrude(top + 2);
+      return poly(outline(q.cradleCuts, i, 60, 0, c.neck, c.head, q.p.clearance), 'XY', [0, 0, -1]).extrude(top + 2);
     });
   }
 
@@ -125,9 +125,9 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     }
     solid = solid.cut(cad.makeCompound(marks)); // marks never touch, so one boolean is enough
     // Arrow pointing at the head, on the far edge.
-    solid = solid.cut(poly([[3, 9], [8, 7], [8, 11]], 'XY', [0, 0, H - 0.6]).extrude(2));
+    solid = solid.cut(poly([[3, 5.5], [7, 3.8], [7, 7.2]], 'XY', [0, 0, H - 0.6]).extrude(2));
     return modules(solid, q.ruleCuts, function (i) {
-      return poly(outline(q.ruleCuts, i, 30, 0, 10, 14, q.p.clearance), 'XY', [0, 0, -1]).extrude(H + 2);
+      return poly(outline(q.ruleCuts, i, 30, 0, r.neck, r.head, q.p.clearance), 'XY', [0, 0, -1]).extrude(H + 2);
     });
   }
 
@@ -152,9 +152,9 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var h = q.p.spine;
     var T = j.thick;
     var Z = j.height;
-    var solid = alongX([[0, 0], [T, 0], [T, Z - 8], [T - 8, Z], [0, Z]], -E, h + 2 * E);
+    var solid = alongX([[0, 0], [T, 0], [T, Z - j.chamfer], [T - j.chamfer, Z], [0, Z]], -E, h + 2 * E);
     // Setback pads: stand the press on them, spine down, and the spine projects exactly this far.
-    solid = solid.fuse(box(-E, -4, 0, T - 8, Z, Z + j.setback)).fuse(box(h + 4, h + E, 0, T - 8, Z, Z + j.setback));
+    solid = solid.fuse(box(-E, -4, 0, T - j.chamfer, Z, Z + j.setback)).fuse(box(h + 4, h + E, 0, T - j.chamfer, Z, Z + j.setback));
     /*
      * Clamp screws. The head end of the jaw takes the screw head, the tail end
      * takes the nut. Turn a second, identical jaw around and heads face nuts.
@@ -173,7 +173,7 @@ window.BM_PARTS_FACTORY = function (cad, core) {
       solid = solid.cut(cad.makeCylinder(6, j.cbore + 1, [h + E - j.cbore, j.rodY, j.rodZ], [1, 0, 0]));
     }
     return modules(solid, q.jawCuts, function (i) {
-      return poly(outline(q.jawCuts, i, 60, 29, 12, 17, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + 2);
+      return poly(outline(q.jawCuts, i, 60, j.boltZ, j.neck, j.head, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + 2);
     });
   }
 
@@ -196,6 +196,7 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     if (name === 'punch') {
       var c = D.cradle;
       var t = D.paper * Math.SQRT2;
+      var w = 45; // how much of the open pliego to draw
       var up = c.apex + t + D.rule.flat;
       var st = q.stations[Math.floor(q.stations.length / 2)].x;
       var lift = up + D.rule.height;
@@ -205,7 +206,7 @@ window.BM_PARTS_FACTORY = function (cad, core) {
         { tool: 'rule', kind: 'part', shapes: get('rule').map(function (s) { return s.clone().translate([0, 0, up]); }) },
         { tool: 'awl', kind: 'part', shapes: get('awl').map(function (s) { return s.clone().translate([st, 0, lift]); }) },
         { tool: 'awl', kind: 'buy', shapes: [cad.makeCylinder(q.p.needle / 2, q.exposed, [st, 0, tip], [0, 0, 1])] },
-        { tool: 'book', kind: 'book', shapes: [alongX([[0, c.apex], [62, c.apex + 62], [62 - t / 2, c.apex + 62 + t / 2], [0, c.apex + t], [-62 + t / 2, c.apex + 62 + t / 2], [-62, c.apex + 62]], 0, h)] },
+        { tool: 'book', kind: 'book', shapes: [alongX([[0, c.apex], [w, c.apex + w], [w - t / 2, c.apex + w + t / 2], [0, c.apex + t], [-w + t / 2, c.apex + w + t / 2], [-w, c.apex + w]], 0, h)] },
       ];
     }
     var j = D.jaw;

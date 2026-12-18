@@ -80,7 +80,7 @@ window.BM_FIG = (function () {
   /* 03 — punching: section through the cradle, and along the spine */
   function punch(q) {
     var c = D.cradle, r = D.rule, a = D.awl;
-    var k = 1.75, cx = 150, by = 176;
+    var k = 2.3, cx = 150, by = 176;
     var Y = function (z) { return by - z * k; };
     var P = function (y, z) { return [cx + y * k, Y(z)]; };
     var drop = c.arm * Math.SQRT2, top = c.apex + c.reach, g = 1.4;
@@ -89,7 +89,7 @@ window.BM_FIG = (function () {
     var o = path(sec.map(function (p) { return P(p[0], p[1]); }), 'tl', true);
     for (var i = 0; i < Math.min(q.p.sheets, 4); i++) {
       var d = 0.5 + i * 0.75;
-      o += path([P(-52, c.apex + 52 + d), P(0, c.apex + d), P(52, c.apex + 52 + d)], 'ln');
+      o += path([P(-36, c.apex + 36 + d), P(0, c.apex + d), P(36, c.apex + 36 + d)], 'ln');
     }
     var up = c.apex + 3.2;
     o += path([P(-0.5, up), P(0.5, up), P(r.height + 0.5, up + r.height), P(-r.height - 0.5, up + r.height)], 'tl2', true);
@@ -98,7 +98,7 @@ window.BM_FIG = (function () {
     o += path([P(-a.nose / 2, nose), P(a.nose / 2, nose), P(a.nose / 2, nose + 2), P(a.body / 2, nose + 14), P(a.body / 2, nose + 46), P(-a.body / 2, nose + 46), P(-a.body / 2, nose + 14), P(-a.nose / 2, nose + 2)], 'tl', true);
     o += arrow(cx + 26, Y(nose + 46), cx + 26, Y(nose + 28));
     o += line(cx - 14, Y(nose - 7), cx - 74, Y(nose - 7), 'hl') + text(cx - 77, Y(nose - 7) + 3, 'hole rule', 'end');
-    o += text(cx - 20, Y(nose + 36), 'awl', 'end');
+    o += text(cx - 25, Y(nose + 36), 'awl', 'end');
     o += line(cx - 26, Y(1 + c.floor / 2), cx - 74, Y(1 + c.floor / 2), 'hl') + text(cx - 77, Y(1 + c.floor / 2) + 3, 'cradle', 'end');
     o += text(cx + 98, Y(c.apex + 46), 'pliego,') + text(cx + 98, Y(c.apex + 46) + 13, 'open 90°');
 
@@ -115,21 +115,21 @@ window.BM_FIG = (function () {
   /* 05 — gluing press: load, tighten, glue */
   function press() {
     var j = D.jaw;
-    var k = 0.95, o = '';
+    var k = 1.2, o = '';
     function frame(cx, base, flip, gap, glue) {
       var Y = function (z) { return flip ? base - z * k : base - (j.height + j.setback - z) * k; };
       var s = '';
-      var bk = 7;
+      var bk = 6;
       var zTop = j.height + j.setback;
-      var page = 92;
+      var page = 72;
       var y0 = Math.min(Y(zTop), Y(zTop - page));
       s += rect(cx - bk * k, y0, 2 * bk * k, page * k, 'pp');
       for (var i = 1; i < 6; i++) s += line(cx - bk * k + (i * 2 * bk * k) / 6, y0, cx - bk * k + (i * 2 * bk * k) / 6, y0 + page * k, 'hl');
       [1, -1].forEach(function (m) {
         var off = bk + gap;
-        var pts = [[0, 0], [j.thick, 0], [j.thick, j.height - 8], [j.thick - 8, j.height], [0, j.height]];
+        var pts = [[0, 0], [j.thick, 0], [j.thick, j.height - j.chamfer], [j.thick - j.chamfer, j.height], [0, j.height]];
         s += path(pts.map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl', true);
-        s += path([[0, j.height], [0, zTop], [j.thick - 8, zTop], [j.thick - 8, j.height]].map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl ds', true);
+        s += path([[0, j.height], [0, zTop], [j.thick - j.chamfer, zTop], [j.thick - j.chamfer, j.height]].map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl ds', true);
         // Sunk screw head on the right, nut on the left.
         var hw = m > 0 ? D.m4.headH : D.m4.nutH;
         var x0 = cx + m * (off + j.wall) * k;
