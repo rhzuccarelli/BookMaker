@@ -32,11 +32,17 @@
               booklet you fold, stack and bind into a book.
             </p>
           </div>
-          <div class="mast-right">
+          <div class="mast-right" data-tab-only="impose">
             <span class="meta-pair"><span class="meta-k">Tool</span><span class="meta-v">imposition</span></span>
             <span class="meta-pair"><span class="meta-k">In</span><span class="meta-v">PDF</span></span>
             <span class="meta-pair"><span class="meta-k">Out</span><span class="meta-v">PDF · print-ready</span></span>
             <span class="meta-pair"><span class="meta-k">Bind</span><span class="meta-v">saddle-stitch</span></span>
+          </div>
+          <div class="mast-right" data-tab-only="bind" hidden>
+            <span class="meta-pair"><span class="meta-k">Tool</span><span class="meta-v">binding</span></span>
+            <span class="meta-pair"><span class="meta-k">In</span><span class="meta-v">pliegos</span></span>
+            <span class="meta-pair"><span class="meta-k">Out</span><span class="meta-v">STEP · STL</span></span>
+            <span class="meta-pair"><span class="meta-k">Bind</span><span class="meta-v">sewn + glued</span></span>
           </div>
         </div>
 
@@ -47,6 +53,12 @@
         </div>
       </header>
 
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tab-impose" data-tab="impose" aria-controls="panel-impose" aria-selected="true">1 · impose</button>
+        <button type="button" role="tab" id="tab-bind" data-tab="bind" aria-controls="panel-bind" aria-selected="false" tabindex="-1">2 · bind</button>
+      </nav>
+
+      <div id="panel-impose" role="tabpanel" aria-labelledby="tab-impose">
       <!-- Index: the tool as a numbered editorial index --------------- -->
       <section class="index" aria-label="Options">
         <div class="index-head">
@@ -141,6 +153,7 @@
             <h2 class="out-title">Ready to print</h2>
             <dl class="out-meta" id="summary"></dl>
             <a id="download" class="btn btn-accent download" download>↓ download imposed PDF</a>
+            <button type="button" id="toBinding" class="btn download">make the binding tools →</button>
             <details class="howto">
               <summary>how to print &amp; bind</summary>
               <ol>
@@ -154,12 +167,142 @@
         </div>
       </section>
 
+      </div>
+
+      <!-- Binding: guide + printable tools ----------------------------- -->
+      <div id="panel-bind" role="tabpanel" aria-labelledby="tab-bind" hidden>
+        <section class="index" aria-label="Binding guide">
+          <div class="index-head"><span>№</span><span>STEP</span><span>GUIDE</span></div>
+          <div class="rows">
+          <div class="row">
+            <span class="c-num">01</span>
+            <span class="c-step">fold</span>
+            <div class="c-set">
+              <div class="fig" id="figFold"></div>
+              <p class="g-text">Fold each pliego with its sheets nested, crease it hard, then stack the pliegos in order. Each fold is a piece of the spine, and it is the only place you will make holes.</p>
+              <div class="fields"><label class="num-field"><span>pliegos</span><input type="number" id="bPliegos" min="1" max="60" step="1" value="6" inputmode="decimal" /><span></span></label><label class="num-field"><span>sheets each</span><input type="number" id="bSheets" min="1" max="8" step="1" value="4" inputmode="decimal" /><span></span></label></div>
+              <div class="fields"><label class="num-field"><span>paper</span><input type="number" id="bGsm" min="30" max="400" step="1" value="100" inputmode="decimal" /><span>g/m²</span></label><div class="segmented" id="bPaper" role="radiogroup" aria-label="Paper finish">
+                <button type="button" data-value="uncoated" role="radio" aria-checked="true" class="active">uncoated</button>
+                <button type="button" data-value="coated" role="radio" aria-checked="false">coated</button>
+              </div></div>
+              <span class="row-note" id="paperNote"></span>
+            </div>
+          </div>
+          <div class="row">
+            <span class="c-num">02</span>
+            <span class="c-step">mark</span>
+            <div class="c-set">
+              <div class="fields"><div class="segmented" id="bSize" role="radiogroup" aria-label="Spine height">
+                <button type="button" data-value="148" role="radio" aria-checked="false">A6 book</button>
+                <button type="button" data-value="210" role="radio" aria-checked="true" class="active">A5 book</button>
+                <button type="button" data-value="297" role="radio" aria-checked="false">A4 book</button>
+              </div><label class="num-field"><span>spine</span><input type="number" id="bSpine" min="60" max="450" step="0.5" value="210" inputmode="decimal" /><span>mm</span></label></div>
+              <div class="segmented" id="bStitch" role="radiogroup" aria-label="Stitch">
+                <button type="button" data-value="pamphlet" role="radio" aria-checked="false">one pliego</button>
+                <button type="button" data-value="link" role="radio" aria-checked="true" class="active">link stitch</button>
+                <button type="button" data-value="tapes" role="radio" aria-checked="false">on tapes</button>
+                <button type="button" data-value="custom" role="radio" aria-checked="false">my own holes</button>
+              </div>
+              <div class="fields" id="bStitchFields"><label class="num-field"><span>links</span><input type="number" id="bCount" min="1" max="8" step="1" value="3" inputmode="decimal" /><span></span></label><label class="num-field"><span>width</span><input type="number" id="bWidth" min="6" max="40" step="0.5" value="13" inputmode="decimal" /><span>mm</span></label><label class="num-field"><span>ends</span><input type="number" id="bKettle" min="9" max="40" step="0.5" value="12" inputmode="decimal" /><span>mm</span></label></div>
+              <div class="segwrap" id="bHolesWrap" hidden><div class="segmented" id="bHoles" role="radiogroup" aria-label="Number of holes">
+                <button type="button" data-value="3" role="radio" aria-checked="true" class="active">3 holes</button>
+                <button type="button" data-value="5" role="radio" aria-checked="false">5 holes</button>
+              </div></div>
+              <label class="num-field wide" id="bCustomWrap" hidden><span>holes</span><input type="text" id="bCustom" value="12, 60, 73, 137, 150, 198" spellcheck="false" /><span>mm from head</span></label>
+              <div class="fig" id="figRuler"></div>
+              <p class="g-text" id="bStitchNote"></p>
+            </div>
+          </div>
+          <div class="row">
+            <span class="c-num">03</span>
+            <span class="c-step">punch</span>
+            <div class="c-set">
+              <div class="fig" id="figPunch"></div>
+              <p class="g-text">Open one pliego and drop it into the cradle, fold down, pushed against the fence at the head. Lay the hole rule inside the fold, against the same fence, with its arrow pointing at the head; its scale counts centimetres from there. Push the awl through each hole until its nose stops on the rule. Every pliego gets the same holes, so the thread runs straight.</p>
+            </div>
+          </div>
+          <div class="row">
+            <span class="c-num">04</span>
+            <span class="c-step">sew</span>
+            <div class="c-set">
+              <div class="fig" id="figSew" aria-live="polite"></div>
+              <div class="stepper"><button type="button" class="btn" id="sewPrev" aria-label="Previous step">←</button><span id="sewCount"></span><button type="button" class="btn" id="sewNext" aria-label="Next step">→</button><strong id="sewTitle"></strong></div>
+              <p class="g-text" id="sewText"></p>
+              <p class="row-note"><span class="key key-out"></span> outside the spine &nbsp; <span class="key key-in"></span> inside the fold &nbsp; <span id="sewThread"></span></p>
+            </div>
+          </div>
+          <div class="row">
+            <span class="c-num">05</span>
+            <span class="c-step">glue</span>
+            <div class="c-set">
+              <div class="fig" id="figPress"></div>
+              <p class="g-text">Stick a strip of 2 mm foam or felt in the step below the lip of each truss: it holds the pages flat, so the pliegos cannot slip past each other. Run packing tape along the top edge of both trusses, because PVA does not stick to it. Lay them on the table with the lip down, stand the sewn block between them, spine down, and tap it until every fold touches the table. Press down on the fore-edge with a flat board while you tighten both screws, a little at a time, just until the block stops moving. Turn the press over and work a thin coat of PVA between the pliegos with a stiff brush. Let it dry, run a cutter along the edge, and loosen the screws.</p>
+              <label class="num-field"><span>measured thickness</span><input type="number" id="bBlock" min="0.5" max="120" step="0.1" inputmode="decimal" /><span>mm</span></label>
+              <span class="row-note" id="blockNote"></span>
+              <label class="num-field"><span>lip height</span><input type="number" id="bLip" min="0.2" max="6" step="0.1" value="0.5" inputmode="decimal" /><span>mm</span></label>
+              <span class="row-note">the edge that touches the folds; try 1 to 1.5 mm if they slide under it</span>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <section class="index tools" aria-label="Printable tools">
+          <h2 class="out-title">The tools, sized for this book</h2>
+          <div class="index-head"><span>№</span><span>STEP</span><span>SETTING</span></div>
+          <div class="rows">
+          <div class="row">
+            <span class="c-num">06</span>
+            <span class="c-step">fit</span>
+            <div class="c-set">
+              <div class="fields"><label class="num-field"><span>needle Ø</span><input type="number" id="bNeedle" min="0.5" max="3" step="0.1" value="1" inputmode="decimal" /><span>mm</span></label><label class="num-field"><span>length</span><input type="number" id="bNeedleLen" min="25" max="90" step="0.5" value="45" inputmode="decimal" /><span>mm</span></label></div>
+              <span class="row-note" id="needleNote"></span>
+            </div>
+          </div>
+          <div class="row">
+            <span class="c-num">07</span>
+            <span class="c-step">print</span>
+            <div class="c-set">
+              <div class="segmented" id="bBed" role="radiogroup" aria-label="Print bed">
+                <button type="button" data-value="180" role="radio" aria-checked="true" class="active">180 mm bed</button>
+                <button type="button" data-value="220" role="radio" aria-checked="false">220</button>
+                <button type="button" data-value="256" role="radio" aria-checked="false">256</button>
+              </div>
+              <label class="num-field"><span>joint clearance</span><input type="number" id="bClear" min="0" max="0.6" step="0.05" value="0.2" inputmode="decimal" /><span>mm</span></label>
+              <span class="row-note" id="bedNote"></span>
+            </div>
+          </div>
+          </div>
+          <div class="index-foot">
+            <button type="button" id="bBuild" class="btn btn-accent">build the tools ↓</button>
+            <span id="bStatus" class="status" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <section id="bResult" class="output" hidden>
+          <div class="v-bar">
+            <div class="segmented" id="bScene" role="radiogroup" aria-label="Tool set">
+                <button type="button" data-value="punch" role="radio" aria-checked="true" class="active">punching set</button>
+                <button type="button" data-value="press" role="radio" aria-checked="false">gluing press</button>
+              </div>
+            <label class="num-field"><span>pull apart</span><input type="range" id="bExplode" min="0" max="1" step="0.01" value="0" /></label>
+            <span class="v-zoom"><button type="button" class="btn" id="bZoomOut" aria-label="Zoom out">−</button><button type="button" class="btn" id="bZoomIn" aria-label="Zoom in">+</button></span>
+          </div>
+          <canvas id="bCanvas" tabindex="0" aria-label="3D view of the tools. Drag or use the arrow keys to turn."></canvas>
+          <div class="parts" id="bParts"></div>
+          <div class="index-foot">
+            <button type="button" id="bZip" class="btn btn-accent">↓ everything, STEP + STL (.zip)</button>
+            <span id="bZipStatus" class="status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="out-meta buy" id="bBuy"></div>
+        </section>
+      </div>
+
       <footer class="foot">
         <span class="foot-link">bookmaker</span>
         <span class="foot-sep">·</span>
-        <span>imposition runs client-side</span>
+        <span>runs client-side</span>
         <span class="foot-sep">·</span>
-        <span>built with pdf-lib</span>
+        <span>built with pdf-lib + OpenCascade</span>
       </footer>
     </main>
 
@@ -167,5 +310,11 @@
     <script src="vendor/pdf-lib.min.js"></script>
     <script src="imposition.js"></script>
     <script src="app.js"></script>
+    <script src="binding-core.js"></script>
+    <script src="binding-parts.js"></script>
+    <script src="binding-figures.js"></script>
+    <script src="binding-viewer.js"></script>
+    <script src="binding-cad.js"></script>
+    <script src="binding.js"></script>
   </body>
 </html>
