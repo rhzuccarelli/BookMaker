@@ -57,13 +57,18 @@ book:
 - **Punching cradle** — a 90° trough with a fence at the head.
 - **Hole rule** — sits inside the open fold and guides the needle to each hole.
 - **Awl handle** — holds a sewing needle; its nose stops on the rule.
-- **Gluing press** — two jaws that leave the spine standing 3 mm proud.
+- **Gluing press** — two flat trusses with a narrow lip that closes right on the
+  folds. They are bowed by as much as they bend, so the middle presses too.
+- **Spacers** — carry the nuts and set the thickness, in 3 mm steps. Change these
+  for another book and keep the trusses.
+
+Paper weight and finish give the thickness of the block; a measured value
+overrides the estimate.
 
 Set the spine height, the stitch (one pliego, link stitch, on tapes, or your own
 holes), the needle and the print bed. Parts longer than the bed are split into
-modules that join with dovetails; the press jaws are also pulled together by an
-M4 threaded rod. The press closes with two M4 × 16
-DIN 965 screws; its jaws are sized for the thickness of the block. Every part downloads as **STEP** (real solids, not a mesh) and
+modules: dovetails for the punching set, screwed laps for the press. All
+screws are M4 × 16 DIN 965. Every part downloads as **STEP** (real solids, not a mesh) and
 **STL** (turned the way it should be printed), one by one or all in a `.zip`.
 
 After imposing a PDF, *make the binding tools* carries its size over.

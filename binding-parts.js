@@ -145,53 +145,124 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     return [body.cut(box(-20, 20, R - 1.2, 20, -1, L + 1))];
   }
 
-  /* 4 · Gluing-press jaw. Inner face at y = 0, body towards +y, spine up. */
+  /* Triangle with each side moved inwards by its own amount; null if nothing is left. */
+  function inset(t, w) {
+    var c = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3];
+    var lines = t.map(function (a, i) {
+      var b = t[(i + 1) % 3];
+      var l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      var n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l];
+      if ((c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+      return [n[0], n[1], n[0] * a[0] + n[1] * a[1] + w[i]];
+    });
+    var out = [0, 1, 2].map(function (i) {
+      var a = lines[(i + 2) % 3], b = lines[i], d = a[0] * b[1] - a[1] * b[0];
+      return [(a[2] * b[1] - a[1] * b[2]) / d, (a[0] * b[2] - a[2] * b[0]) / d];
+    });
+    function area(s) { return (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]); }
+    return area(out) * area(t) > 0 && Math.abs(area(out)) > 24 ? out : null;
+  }
+
+  /*
+   * 4 · Gluing-press jaw: a truss in plan, book at y = 0, spine at z = 0.
+   * It bows towards the book by the amount it bends when clamped. Only a lip at
+   * the top touches, right on the folds, which are the thickest part of the book.
+   */
   function jaw(q) {
-    var j = D.jaw;
-    var E = j.end;
-    var h = q.p.spine;
-    var T = j.thick;
-    var Z = j.height;
-    var solid = alongX([[0, 0], [T, 0], [T, Z - j.chamfer], [T - j.chamfer, Z], [0, Z]], -E, h + 2 * E);
-    // Setback pads: stand the press on them, spine down, and the spine projects exactly this far.
-    // Their outer side carries the chamfer on up, so the jaw prints lying on its outer face.
-    var pad = [[0, Z - 1], [T - j.chamfer, Z - 1], [T - j.chamfer, Z], [T - j.chamfer - j.setback, Z + j.setback], [0, Z + j.setback]];
-    solid = solid.fuse(alongX(pad, -E, E - 4)).fuse(alongX(pad, h + 4, E - 4));
-    /*
-     * Clamp screws. The head end of the jaw takes the screw head, the tail end
-     * takes the nut. Turn a second, identical jaw around and heads face nuts.
-     */
-    var m = D.m4;
-    var nutX = h + j.boltX;
-    var A = q.arm;
-    if (A > 0) solid = solid.fuse(box(nutX - j.arm / 2, nutX + j.arm / 2, -A, 1, j.boltZ - j.arm / 2, j.boltZ + j.arm / 2));
+    var j = D.jaw, m = D.m4, t = q.truss, sp = D.spacer;
+    var h = q.p.spine, H = j.height, mid = h / 2, zc = -H / 2, ch = 1.2;
+    var low = [0, 0, -H - 1];
+    var solid = cad.draw([t.a, 0]).lineTo([0, 0]).threePointsArcTo([h, 0], [mid, -t.camber]).lineTo([t.b, 0])
+      .lineTo([t.b, j.tip - ch]).lineTo([t.b - ch, core.arch(t, t.b - ch)]).threePointsArcTo([t.a + ch, core.arch(t, t.a + ch)], [mid, t.depth])
+      .lineTo([t.a, j.tip - ch]).close().sketchOnPlane('XY', [0, 0, -H]).extrude(H);
+
+    // Windows between the webs, skipping the solid zones where modules overlap.
+    var lo = [], up = [], i;
+    for (i = 0; i <= t.bays; i++) lo.push([2 + ((h - 4) * i) / t.bays, j.inner / 2 - t.camber / 2]);
+    for (i = 0; i < t.bays; i++) {
+      var ox = (lo[i][0] + lo[i + 1][0]) / 2;
+      up.push([ox, core.arch(t, ox) - j.outer / 2]);
+    }
+    var wins = [];
+    for (i = 0; i < t.bays; i++) {
+      wins.push(inset([lo[i], lo[i + 1], up[i]], [j.inner / 2, j.web / 2, j.web / 2]));
+      if (i < t.bays - 1) wins.push(inset([up[i], up[i + 1], lo[i + 1]], [j.outer / 2, j.web / 2, j.web / 2]));
+    }
+    wins.filter(Boolean).forEach(function (w) {
+      solid = solid.cut(cad.draw(w[0]).lineTo(w[1]).lineTo(w[2]).close().fillet(1).sketchOnPlane('XY', low).extrude(H + 2));
+    });
+    var joints = t.cuts.slice(1, -1);
+    joints.forEach(function (x) {
+      var x0 = x - j.lap / 2 - 1.6, x1 = x + j.lap / 2 + 1.6;
+      solid = solid.fuse(poly([[x0, 1], [x1, 1], [x1, core.arch(t, x1) - 1], [x, core.arch(t, x) - 0.5], [x0, core.arch(t, x0) - 1]], 'XY', [0, 0, -H]).extrude(H));
+    });
+
+    // Below the lip the jaw steps back, so it never squeezes the pages.
+    solid = solid.cut(cad.draw([0, -3]).lineTo([h, -3]).lineTo([h, j.relief]).threePointsArcTo([0, j.relief], [mid, j.relief - t.camber]).close()
+      .sketchOnPlane('XY', low).extrude(H + 1 - j.lip));
+
     // Head end: clearance hole, 90° countersink, driver access.
     var cone = (m.bore - m.hole) / 2;
     solid = solid.cut(
-      cad.draw([0, -1]).lineTo([m.hole / 2, -1]).lineTo([m.hole / 2, j.wall - cone]).lineTo([m.bore / 2, j.wall]).lineTo([m.bore / 2, T + 1]).lineTo([0, T + 1]).close()
-        .sketchOnPlane('XZ').revolve([0, 0, 1]).rotate(-90, [0, 0, 0], [1, 0, 0]).translate([-j.boltX, 0, j.boltZ])
+      cad.draw([0, -1]).lineTo([m.hole / 2, -1]).lineTo([m.hole / 2, j.wall - cone]).lineTo([m.bore / 2, j.wall]).lineTo([m.bore / 2, 40]).lineTo([0, 40]).close()
+        .sketchOnPlane('XZ').revolve([0, 0, 1]).rotate(-90, [0, 0, 0], [1, 0, 0]).translate([-j.boltX, 0, zc])
     );
-    // Nut end: hex pocket from the outer face, deep into the arm. A 0.2 mm skin closes
-    // it so the printer can bridge there; the screw pushes through it.
-    var nutY = j.seat - A;
-    solid = solid.cut(cad.makeCylinder(m.hole / 2, j.seat - 0.2 + 1, [nutX, -A - 1, j.boltZ], [0, 1, 0]));
-    solid = solid.cut(poly(hex(m.nut + 0.2, nutX, j.boltZ), 'XZ', [0, T + 1, 0]).extrude(T + 1 - nutY)); // XZ normal is -y
-    if (q.jawCuts.length > 2) {
-      // Tie rod: captive nut at the head, nut + washer (room for a 7 mm socket) at the tail.
-      solid = solid.cut(cad.makeCylinder(2.5, h + 2 * E + 2, [-E - 1, j.rodY, j.rodZ], [1, 0, 0]));
-      solid = solid.cut(poly(hex(m.nut + 0.2, j.rodY, j.rodZ), 'YZ', [-E - 1, 0, 0]).extrude(j.cbore + 1));
-      solid = solid.cut(cad.makeCylinder(6, j.cbore + 1, [h + E - j.cbore, j.rodY, j.rodZ], [1, 0, 0]));
-    }
-    return modules(solid, q.jawCuts, function (i) {
-      return poly(outline(q.jawCuts, i, 60, j.boltZ, j.neck, j.head, q.p.clearance), 'XZ', [0, T + 1, 0]).extrude(T + q.arm + 2);
+    // Nut end: a square hole for the spacer, and a flat seat for its flange.
+    var nx = h + j.boltX, g = (0.15 + q.p.clearance) / 2;
+    solid = solid.cut(box(nx - sp.w / 2 - g, nx + sp.w / 2 + g, -1, 40, zc - sp.h / 2 - g, zc + sp.h / 2 + g));
+    solid = solid.cut(box(nx - sp.flangeW / 2 - 0.15, t.b + 1, j.tip, 40, -H - 1, 1));
+    if (!joints.length) return [solid];
+
+    // Half-lap joints, two M4 × 16 each, screwed from the spine side.
+    joints.forEach(function (x) {
+      [6, core.arch(t, x) - 6.5].forEach(function (y) {
+        solid = solid.cut(cad.makeCylinder(j.lapBolt / 2, H - 2, [x, y, -H + 2.2], [0, 0, 1]));
+        solid = solid.cut(cad.draw([0, 1]).lineTo([4.2, 1]).lineTo([4.2, 0]).lineTo([2, -2.2]).lineTo([0, -2.2]).close().sketchOnPlane('XZ').revolve([0, 0, 1]).translate([x, y, 0]));
+        solid = solid.cut(poly(hex(m.nut + 0.2, x, y), 'XY', low).extrude(3)); // a 0.2 mm skin stays above it
+      });
+    });
+    var gap = 0.1;
+    return t.pieces.map(function (_, k) {
+      var first = k === 0, last = k === t.pieces.length - 1;
+      var a = first ? t.a - 1 : t.cuts[k] + j.lap / 2 + gap;
+      var b = last ? t.b + 1 : t.cuts[k + 1] - j.lap / 2 - gap;
+      var spine = k % 2 === 0; // these keep the half next to the spine
+      var keep = box(a, b, -5, t.depth + 5, -H - 1, 1);
+      keep = keep.fuse(box(first ? a : t.cuts[k] - j.lap / 2 + gap, last ? b : t.cuts[k + 1] + j.lap / 2 - gap, -5, t.depth + 5, spine ? zc + gap / 2 : -H - 1, spine ? 1 : zc - gap / 2));
+      return solid.clone().intersect(keep);
     });
   }
 
-  /* Print orientation: rule flat side down, jaw outer face down, the rest as modelled. */
-  function toBed(tool, s) {
+  /* 5 · Spacer, in place on the jaw: flange outside, tip reaching `arm` past the inner face. */
+  function spacer(q) {
+    var j = D.jaw, m = D.m4, sp = D.spacer, A = q.arm;
+    var x = q.p.spine + j.boltX, z = -j.height / 2;
+    var o = box(x - sp.w / 2, x + sp.w / 2, -A, j.tip + 1, z - sp.h / 2, z + sp.h / 2)
+      .fuse(box(x - sp.flangeW / 2, x + sp.flangeW / 2, j.tip, j.tip + sp.flange, z - sp.flangeH / 2, z + sp.flangeH / 2));
+    // Nut pocket from the flange. A 0.2 mm skin closes it so it bridges cleanly; the screw breaks it.
+    o = o.cut(cad.makeCylinder(m.hole / 2, j.seat - 0.2 + 1, [x, -A - 1, z], [0, 1, 0]));
+    var r = (m.nut + 0.2) / Math.sqrt(3), pts = [];
+    for (var i = 0; i < 6; i++) pts.push([x + r * Math.cos((i * Math.PI) / 3), z + r * Math.sin((i * Math.PI) / 3)]);
+    o = o.cut(poly(pts, 'XZ', [0, j.tip + sp.flange + 1, 0]).extrude(j.tip + sp.flange + 1 + A - j.seat));
+    // Its size, in mm, on the side that faces the spine.
+    var label = [];
+    String(A).split('').forEach(function (ch, n, all) {
+      label.push(fuseAll(digit(ch, x + (n - all.length / 2) * 3.4 + 0.5, 1.2, z + sp.h / 2 - 0.4, z + sp.h / 2 + 1)));
+    });
+    return [o.cut(cad.makeCompound(label))];
+  }
+
+  /* Print orientation: rule upside down, awl nose up, spacer on its flange, trusses flat and turned to fit. */
+  function toBed(tool, s, i, q) {
     var o = s.clone();
-    if (tool === 'rule' || tool === 'awl') o = o.rotate(180, [0, 0, 0], [1, 0, 0]);
-    if (tool === 'jaw') o = o.rotate(-90, [0, 0, 0], [1, 0, 0]);
+    var X = [1, 0, 0], O = [0, 0, 0];
+    if (tool === 'rule' || tool === 'awl') o = o.rotate(180, O, X);
+    if (tool === 'spacer') o = o.rotate(-90, O, X);
+    if (tool === 'jaw') {
+      var a = q.truss.pieces[i].angle;
+      // Spine side down, except the modules whose lap is on the other half.
+      o = i % 2 === 0 ? o.rotate(180, O, X).rotate(-a, O, [0, 0, 1]) : o.rotate(a, O, [0, 0, 1]);
+    }
     var b = o.boundingBox.bounds;
     return o.translate([-(b[0][0] + b[1][0]) / 2, -(b[0][1] + b[1][1]) / 2, -b[0][2]]);
   }
@@ -205,7 +276,7 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     var h = q.p.spine;
     if (name === 'punch') {
       var c = D.cradle;
-      var t = D.paper * Math.SQRT2;
+      var t = q.fold * Math.SQRT2;
       var w = 45; // how much of the open pliego to draw
       var up = c.apex + t + D.rule.flat;
       var st = q.stations[Math.floor(q.stations.length / 2)].x;
@@ -219,33 +290,46 @@ window.BM_PARTS_FACTORY = function (cad, core) {
         { tool: 'book', kind: 'book', shapes: [alongX([[0, c.apex], [w, c.apex + w], [w - t / 2, c.apex + w + t / 2], [0, c.apex + t], [-w + t / 2, c.apex + w + t / 2], [-w, c.apex + w]], 0, h)] },
       ];
     }
-    var j = D.jaw;
+    var j = D.jaw, t = q.truss, zc = -j.height / 2;
     var half = q.block / 2;
     var m = D.m4;
+    var turn = function (s) { return s.rotate(180, [h / 2, 0, 0], [0, 0, 1]); };
+    // A countersunk screw pointing down from z = 0.
+    var screw = function () {
+      var R = m.head / 2;
+      return cad.draw([0, 0]).lineTo([R, 0]).lineTo([R, -m.rim]).lineTo([2, -m.rim - R + 2]).lineTo([2, -m.length]).lineTo([0, -m.length]).close()
+        .sketchOnPlane('XZ').revolve([0, 0, 1]);
+    };
     var buy = [];
-    // One screw goes in from each side: +y at the head, -y at the tail.
+    var laps = { '1': [], '-1': [] };
     [[-j.boltX, 1], [h + j.boltX, -1]].forEach(function (c) {
-      var x = c[0], d = c[1], R = m.head / 2;
-      buy.push(
-        cad.draw([0, 0]).lineTo([R, 0]).lineTo([R, -m.rim]).lineTo([2, -m.rim - R + 2]).lineTo([2, -m.length]).lineTo([0, -m.length]).close()
-          .sketchOnPlane('XZ').revolve([0, 0, 1]).rotate(-90 * d, [0, 0, 0], [1, 0, 0]).translate([x, d * (half + q.headTop), j.boltZ])
-      );
+      var x = c[0], d = c[1];
+      buy.push(screw().rotate(-90 * d, [0, 0, 0], [1, 0, 0]).translate([x, d * (half + q.headTop), zc]));
       var y = d * (q.arm - half - j.seat); // face of the nut that pulls
-      buy.push(poly(hex(m.nut, x, j.boltZ), 'XZ', [0, d > 0 ? y : y + m.nutH, 0]).extrude(m.nutH));
+      buy.push(poly(hex(m.nut, 0, 0).map(function (v) { return [x + v[1], zc + v[0]]; }), 'XZ', [0, d > 0 ? y : y + m.nutH, 0]).extrude(m.nutH));
     });
-    if (q.rod) {
-      [1, -1].forEach(function (s) { buy.push(cad.makeCylinder(2, q.rod, [(h - q.rod) / 2, s * (half + j.rodY), j.rodZ], [1, 0, 0])); });
-    }
-    var a = get('jaw');
-    return [
-      { tool: 'jaw', kind: 'part', side: 1, shapes: a.map(function (s) { return s.clone().translate([0, half, 0]); }) },
-      { tool: 'jaw', kind: 'part', side: -1, shapes: a.map(function (s) { return s.clone().rotate(180, [h / 2, 0, 0], [0, 0, 1]).translate([0, -half, 0]); }) },
+    t.cuts.slice(1, -1).forEach(function (x) {
+      [6, core.arch(t, x) - 6.5].forEach(function (y) {
+        [screw().translate([x, y, -0.1]), poly(hex(m.nut, x, y), 'XY', [0, 0, -j.height - 1.2]).extrude(m.nutH)].forEach(function (s) {
+          laps['1'].push(s.clone().translate([0, half, 0]));
+          laps['-1'].push(turn(s.clone()).translate([0, -half, 0]));
+        });
+      });
+    });
+    var pair = function (tool) {
+      return [1, -1].map(function (d) {
+        return { tool: tool, kind: 'part', side: d, shapes: get(tool).map(function (s) { return (d > 0 ? s.clone() : turn(s.clone())).translate([0, d * half, 0]); }) };
+      });
+    };
+    return pair('jaw').concat(pair('spacer'), [
       { tool: 'jaw', kind: 'buy', shapes: buy },
-      { tool: 'book', kind: 'book', shapes: [box(0, h, -half, half, j.height + j.setback - h * 0.5, j.height + j.setback)] },
-    ];
+      { tool: 'lap', kind: 'buy', side: 1, shapes: laps['1'] },
+      { tool: 'lap', kind: 'buy', side: -1, shapes: laps['-1'] },
+      { tool: 'book', kind: 'book', shapes: [box(0, h, -half, half, -h * 0.5, 0)] },
+    ]);
   }
 
-  var MAKE = { cradle: cradle, rule: rule, awl: awl, jaw: jaw };
+  var MAKE = { cradle: cradle, rule: rule, awl: awl, jaw: jaw, spacer: spacer };
 
   function build(p, tool) {
     var q = core.derive(p);
@@ -253,5 +337,5 @@ window.BM_PARTS_FACTORY = function (cad, core) {
     return MAKE[tool](q);
   }
 
-  return { build: build, toBed: toBed, scene: scene, tools: Object.keys(MAKE) };
+  return { build: build, toBed: toBed, derive: core.derive, scene: scene, tools: Object.keys(MAKE) };
 };

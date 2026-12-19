@@ -181,6 +181,11 @@
               <div class="fig" id="figFold"></div>
               <p class="g-text">Fold each pliego with its sheets nested, crease it hard, then stack the pliegos in order. Each fold is a piece of the spine, and it is the only place you will make holes.</p>
               <div class="fields"><label class="num-field"><span>pliegos</span><input type="number" id="bPliegos" min="1" max="60" step="1" value="6" inputmode="decimal" /><span></span></label><label class="num-field"><span>sheets each</span><input type="number" id="bSheets" min="1" max="8" step="1" value="4" inputmode="decimal" /><span></span></label></div>
+              <div class="fields"><label class="num-field"><span>paper</span><input type="number" id="bGsm" min="30" max="400" step="1" value="100" inputmode="decimal" /><span>g/m²</span></label><div class="segmented" id="bPaper" role="radiogroup" aria-label="Paper finish">
+                <button type="button" data-value="uncoated" role="radio" aria-checked="true" class="active">uncoated</button>
+                <button type="button" data-value="coated" role="radio" aria-checked="false">coated</button>
+              </div></div>
+              <span class="row-note" id="paperNote"></span>
             </div>
           </div>
           <div class="row">
@@ -231,9 +236,8 @@
             <span class="c-step">glue</span>
             <div class="c-set">
               <div class="fig" id="figPress"></div>
-              <p class="g-text">Stand the open press on its four pads and drop the sewn block in, spine down, until it touches the table. The pads leave the spine standing 3 mm proud. Tighten both screws a little at a time, just until the block stops moving. Turn the press over, and work a thin coat of PVA between the pliegos with a stiff brush. Let it dry clamped, then add a strip of mull or thin paper with a second coat.</p>
-              <p class="row-note">slip baking paper between block and jaws first, so the glue cannot grab the plastic</p>
-              <label class="num-field"><span>block thickness</span><input type="number" id="bBlock" min="0.5" max="120" step="0.1" inputmode="decimal" /><span>mm</span></label>
+              <p class="g-text">Run packing tape along the top edge of both trusses, because PVA does not stick to it. Lay them on the table with the lip down, stand the sewn block between them, spine down, and tap it until every fold touches the table. Tighten both screws a little at a time, just until the block stops moving. The lip presses right on the folds, the thickest part of the book. Turn the press over and work a thin coat of PVA between the pliegos with a stiff brush. Let it dry, run a cutter along the edge, and loosen the screws.</p>
+              <label class="num-field"><span>measured thickness</span><input type="number" id="bBlock" min="0.5" max="120" step="0.1" inputmode="decimal" /><span>mm</span></label>
               <span class="row-note" id="blockNote"></span>
             </div>
           </div>

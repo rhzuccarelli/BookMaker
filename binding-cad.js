@@ -59,9 +59,9 @@
             out.push({ tool: g.tool, kind: g.kind, side: g.side || 0, index: i, count: g.shapes.length, mesh: tessellate(s) });
           });
         });
-        (d.name === 'punch' ? ['cradle', 'rule', 'awl'] : ['jaw']).forEach(function (tool) {
+        (d.name === 'punch' ? ['cradle', 'rule', 'awl'] : ['jaw', 'spacer']).forEach(function (tool) {
           solids(d.p, tool).forEach(function (s, i, all) {
-            var b = parts.toBed(tool, s).boundingBox;
+            var b = parts.toBed(tool, s, i, q).boundingBox;
             list.push({ tool: tool, index: i, count: all.length, size: [b.width, b.height, b.depth], volume: cad.measureVolume(s) });
           });
         });
@@ -70,7 +70,7 @@
 
       // One module, lying on the bed the way it should be printed.
       file: async function (d) {
-        var s = parts.toBed(d.tool, solids(d.p, d.tool)[d.index]);
+        var s = parts.toBed(d.tool, solids(d.p, d.tool)[d.index], d.index, core.derive(d.p));
         var blob = d.format === 'step'
           ? cad.exportSTEP([{ shape: s, name: d.name }])
           : s.blobSTL({ tolerance: 0.01, angularTolerance: 0.1, binary: true });

@@ -112,48 +112,40 @@ window.BM_FIG = (function () {
     return svg(560, 184, 'Section of the punching cradle with pliego, hole rule and awl, and a side view', o);
   }
 
-  /* 05 — gluing press: load, tighten, glue */
+  /* 05 — gluing press: where it presses, then load and glue */
   function press() {
-    var j = D.jaw, m4 = D.m4;
-    var k = 1.2, o = '';
-    function frame(cx, base, flip, gap, glue) {
-      var Y = function (z) { return flip ? base - z * k : base - (j.height + j.setback - z) * k; };
+    var o = '';
+    // Section: the folds are fatter than the pages, so a narrow lip presses right on them.
+    function block(cx, y, len) {
       var s = '';
-      var bk = 6;
-      var hidden = '';
-      var zTop = j.height + j.setback;
-      var page = 72;
-      var y0 = Math.min(Y(zTop), Y(zTop - page));
-      s += rect(cx - bk * k, y0, 2 * bk * k, page * k, 'pp');
-      for (var i = 1; i < 6; i++) s += line(cx - bk * k + (i * 2 * bk * k) / 6, y0, cx - bk * k + (i * 2 * bk * k) / 6, y0 + page * k, 'hl');
-      [1, -1].forEach(function (m) {
-        var off = bk + gap;
-        var pts = [[0, 0], [j.thick, 0], [j.thick, j.height - j.chamfer], [j.thick - j.chamfer, j.height], [0, j.height]];
-        s += path(pts.map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl', true);
-        s += path([[0, j.height], [0, zTop], [j.thick - j.chamfer, zTop], [j.thick - j.chamfer, j.height]].map(function (p) { return [cx + m * (off + p[0]) * k, Y(p[1])]; }), 'tl ds', true);
-        // Driver access on the right, nut pocket on the left.
-        var from = m > 0 ? j.wall : j.seat - 2 * bk + j.squeeze;
-        var r = m > 0 ? m4.bore / 2 : m4.nut / 2;
-        var xa = cx + m * (off + from) * k, xb = cx + m * (off + j.thick) * k;
-        hidden += rect(Math.min(xa, xb), Y(j.boltZ) - r * k, Math.abs(xb - xa), 2 * r * k, 'hl ds');
-        if (gap) s += arrow(cx + m * (off + j.thick + 30) * k, Y(14), cx + m * (off + j.thick + 8) * k, Y(14));
-      });
-      // The arm passes beside the book, so it is drawn dashed over it.
-      var left = cx - (bk + gap) * k, right = cx + (bk + gap) * k, tip = 2 * bk - j.squeeze, head = right + (j.wall - 0.3) * k;
-      s += rect(left, Y(j.boltZ) - (j.arm / 2) * k, tip * k, j.arm * k, 'ar ds') + hidden;
-      s += line(head - m4.length * k, Y(j.boltZ), head, Y(j.boltZ), 'nd');
-      s += '<path class="hw" d="M' + f(head) + ' ' + f(Y(j.boltZ) - 3.75 * k) + 'v' + f(7.5 * k) + 'l' + f(-2.2 * k) + ' ' + f(-1.75 * k) + 'v' + f(-4 * k) + 'z"/>';
-      s += rect(left + (tip - j.seat - m4.nutH) * k, Y(j.boltZ) - 3.5 * k, m4.nutH * k, 7 * k, 'hw');
-      if (glue) s += '<path class="gl" d="M' + (cx - bk * k) + ' ' + Y(zTop) + 'q' + bk * k + ' -7 ' + 2 * bk * k + ' 0z"/>';
+      for (var i = 0; i < 4; i++) {
+        var a = cx + (i - 1.5) * 8.4, b = cx + (i - 1.5) * 7.6;
+        s += '<path class="pp" d="M' + f(b - 3.4) + ' ' + (y + len) + 'V' + (y + 22) + 'L' + f(a - 3.8) + ' ' + (y + 12) + 'V' + (y + 4) + 'Q' + f(a - 3.8) + ' ' + y + ' ' + f(a) + ' ' + y +
+          'Q' + f(a + 3.8) + ' ' + y + ' ' + f(a + 3.8) + ' ' + (y + 4) + 'V' + (y + 12) + 'L' + f(b + 3.4) + ' ' + (y + 22) + 'V' + (y + len) + '"/>';
+      }
       return s;
     }
-    o += line(12, 132, 172, 132) + frame(92, 132, false, 1.5, false);
-    o += text(92, 150, 'spine down, on the table', 'middle');
-    o += line(200, 132, 360, 132) + frame(280, 132, false, 0, false) + text(280, 150, 'tighten both screws', 'middle');
-    o += frame(468, 88, true, 0, true);
-    o += arrow(510, 22, 478, 36) + text(514, 22, 'glue', 'start', 'txa');
-    o += text(468, 150, 'turn over, brush glue in', 'middle');
-    return svg(560, 158, 'Loading the gluing press spine down, tightening it, and gluing the spine', o);
+    function jaws(cx, y, flip, gap) {
+      var s = '', k = flip ? -1 : 1;
+      [1, -1].forEach(function (m) {
+        var x = cx + m * (17 + gap);
+        s += path([[x, y], [x + m * 46, y], [x + m * 46, y + k * 34], [x + m * 4, y + k * 34], [x + m * 4, y + k * 10], [x, y + k * 10]], 'tl', true);
+      });
+      return s;
+    }
+    // Spine down on the table.
+    o += line(16, 118, 168, 118) + '<g transform="translate(0 236) scale(1 -1)">' + block(92, 118, 78) + '</g>' + jaws(92, 118, true, 5);
+    o += arrow(14, 100, 24, 100) + arrow(170, 100, 160, 100);
+    o += text(92, 138, 'spine down, all flush', 'middle');
+    // Pressing.
+    o += block(280, 40, 78) + jaws(280, 40, false, 0);
+    o += arrow(228, 45, 258, 45) + arrow(332, 45, 302, 45);
+    o += text(280, 20, 'the lip closes the folds', 'middle', 'txa') + text(280, 138, 'tighten both screws', 'middle');
+    // Glue.
+    o += block(468, 40, 78) + jaws(468, 40, false, 0);
+    o += '<path class="gl" d="M448 40q20 -9 40 0z"/>' + line(451, 40, 404, 40, 'ac') + line(485, 40, 532, 40, 'ac');
+    o += text(404, 32, 'tape', 'start', 'txa') + text(468, 24, 'glue', 'middle', 'txa') + text(468, 138, 'turn over, brush glue in', 'middle');
+    return svg(560, 146, 'The press is loaded spine down, closes on the folds, and is turned over to glue', o);
   }
 
   /*

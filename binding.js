@@ -35,7 +35,7 @@
   window.addEventListener('hashchange', fromHash);
 
   // --- Controls -------------------------------------------------------------
-  var opt = { stitch: 'link', holes: 3, bed: 180, scene: 'punch' };
+  var opt = { paper: 'uncoated', stitch: 'link', holes: 3, bed: 180, scene: 'punch' };
   var viewer = null;
 
   function select(id, value) {
@@ -68,6 +68,8 @@
       needleLength: num('#bNeedleLen'),
       pliegos: opt.stitch === 'pamphlet' ? 1 : whole('#bPliegos', 1, 60),
       sheets: whole('#bSheets', 1, 8),
+      gsm: num('#bGsm'),
+      coated: opt.paper === 'coated',
       block: num('#bBlock') || 0, // 0 = estimate from the paper
       bed: opt.bed,
       clearance: Math.max(0, Math.min(0.6, num('#bClear') || 0)),
@@ -126,14 +128,15 @@
     $('#figRuler').innerHTML = fig.ruler(q);
     $('#figPunch').innerHTML = fig.punch(q);
     $('#figPress').innerHTML = fig.press();
+    $('#paperNote').textContent = 'about ' + q.caliper.toFixed(2) + ' mm per sheet, so a block of ' + q.estimate + ' mm at the folds';
     $('#bBlock').placeholder = '≈ ' + q.estimate;
-    $('#blockNote').textContent = 'press jaws sized for ' + q.block + ' mm: they clamp blocks from ' + q.range[0] + ' to ' + q.range[1] + ' mm. Measure your sewn block, pressed flat, before printing them';
+    $('#blockNote').textContent = 'this book takes the ' + q.arm + ' mm spacer, which fits blocks from ' + q.range[0] + ' to ' + q.range[1] + ' mm at the folds. Leave the field empty to estimate it from the paper, or measure the sewn block';
     sewSteps = fig.sew(q);
     if (sewSteps) sewStep = Math.min(sewStep, sewSteps.length - 1);
     drawSew();
     $('#sewThread').textContent = 'about ' + q.thread + ' m of thread';
-    var n = (q.cradleCuts.length - 1) + (q.ruleCuts.length - 1) + 1 + 2 * (q.jawCuts.length - 1);
-    $('#bedNote').textContent = n + ' prints in all; parts longer than the bed are split and slide together with dovetails';
+    var n = (q.cradleCuts.length - 1) + (q.ruleCuts.length - 1) + 1 + 2 * q.truss.pieces.length + 2;
+    $('#bedNote').textContent = n + ' prints in all; parts longer than the bed are split: dovetails for the punching set, screwed laps for the press';
     stale();
   }
 
@@ -145,8 +148,9 @@
   // --- Build ----------------------------------------------------------------
   var busy = false;
   var built = null; // { key, p, q, scenes: { punch, press } }
-  var LABEL = { cradle: 'punching cradle', rule: 'hole rule', awl: 'awl handle', jaw: 'press jaw' };
-  var ORIENT = { cradle: 'base down', rule: 'numbers down', awl: 'nose up', jaw: 'outer face down' };
+  var LABEL = { cradle: 'punching cradle', rule: 'hole rule', awl: 'awl handle', jaw: 'press truss', spacer: 'spacer' };
+  var PAIR = { jaw: true, spacer: true };
+  var ORIENT = { cradle: 'base down', rule: 'numbers down', awl: 'nose up', jaw: 'flat, 3 mm brim', spacer: 'flange down' };
 
   // The 3D view belongs to the settings it was built from; say so when they move on.
   function stale() {
@@ -189,17 +193,19 @@
     var h = built.p.spine;
     return function (e) {
       if (m.kind === 'book') return [0, 0, 0];
-      var dx = e * 30 * (m.index - (m.count - 1) / 2);
+      if (m.tool === 'lap') return [0, m.side * e * 45, e * 40]; // lap screws lift out of their truss
+      var dx = m.tool === 'spacer' ? 0 : e * 30 * (m.index - (m.count - 1) / 2);
       if (m.kind === 'buy' && m.tool === 'jaw') return [0, 0, 0];
       if (m.side < 0) dx = -dx; // the second jaw is turned around
-      var y = m.side ? m.side * e * 45 : 0;
+      var y = m.side ? m.side * e * (m.tool === 'spacer' ? 75 : 45) : 0;
       var z = m.tool === 'rule' ? e * 45 : m.tool === 'awl' ? e * 80 : m.tool === 'cradle' ? -e * 15 : 0;
       return [h ? dx : 0, y, z];
     };
   }
 
   function fileName(tool, i, n) {
-    return 'bookmaker-' + core.round(built.p.spine) + '-' + tool + (tool === 'jaw' ? '-block' + built.q.block : '') + (n > 1 ? '-' + (i + 1) + 'of' + n : '');
+    if (tool === 'spacer') return 'bookmaker-spacer-' + built.q.arm + 'mm'; // fits every spine height
+    return 'bookmaker-' + core.round(built.p.spine) + '-' + tool + (n > 1 ? '-' + (i + 1) + 'of' + n : '');
   }
 
   function showScene() {
@@ -212,7 +218,7 @@
     s.list.forEach(function (it) {
       var el = document.createElement('div');
       el.className = 'part';
-      var name = LABEL[it.tool] + (it.count > 1 ? ' ' + (it.index + 1) + '/' + it.count : '') + (it.tool === 'jaw' ? ' · print 2' : '');
+      var name = LABEL[it.tool] + (it.count > 1 ? ' ' + (it.index + 1) + '/' + it.count : '') + (it.tool === 'spacer' ? ' ' + built.q.arm + ' mm' : '') + (PAIR[it.tool] ? ' · print 2' : '');
       el.innerHTML = '<span>' + name + '</span><span class="part-dim">' + it.size.map(function (v) { return Math.round(v); }).join(' × ') + ' mm</span>' +
         '<span class="part-btns"><button type="button" class="btn">step</button><button type="button" class="btn">stl</button></span>';
       el.addEventListener('pointerenter', function () { if (viewer) viewer.highlight(it.tool + it.index); });
@@ -237,17 +243,17 @@
 
   function shopping(b) {
     var rows = [['sewing needle', 'Ø ' + b.p.needle + ' × ' + b.p.needleLength + ' mm, and a drop of superglue']];
-    rows.push(['clamp screws', '2 × M4 × ' + core.D.m4.length + ' DIN 965'], ['clamp nuts', '2 × M4']);
-    if (b.q.rod) rows.push(['tie rods', '2 × M4 threaded rod, ' + b.q.rod + ' mm'], ['rod ends', '4 × M4 nut, 2 × M4 washer']);
-    rows.push(['to tighten', 'cross-head driver, size 2' + (b.q.rod ? ', 7 mm socket' : '')]);
+    var laps = 4 * (b.q.truss.pieces.length - 1); // two screws per lap, two jaws
+    rows.push(['screws', 2 + laps + ' × M4 × ' + core.D.m4.length + ' DIN 965'], ['nuts', 2 + laps + ' × M4']);
+    rows.push(['to tighten', 'cross-head driver, size 2']);
     return rows;
   }
   function showBuy() {
     $('#bBuy').innerHTML = '<p class="out-id">TO BUY</p>' + shopping(built).map(function (r) {
       return '<div class="m-row"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>';
-    }).join('') + '<p class="row-note">' + (built.q.rod
-      ? 'One tie rod runs the length of each jaw and squeezes its modules together. Tighten it before clamping a book; the joints open under load without it.'
-      : 'Each jaw prints in one piece on this bed, so it needs no tie rod.') + ' The nut pockets are closed by one thin printed layer: push the nut to the bottom, then drive the screw through it.</p>';
+    }).join('') + '<p class="row-note">Keep the trusses and print only a new pair of spacers when the thickness changes. They come in ' + core.D.spacer.step +
+      ' mm steps, with the size marked on the side. A thin printed layer closes each nut pocket: push the nut down to it, then drive the screw through.' +
+      (built.q.truss.pieces.length > 1 ? ' Screw the truss modules together before clamping.' : '') + '</p>';
   }
 
   segmented('#bScene', function (v) { opt.scene = v; showScene(); });
@@ -318,14 +324,14 @@
         var it = list[i];
         var fn = fileName(it.tool, it.index, it.count);
         setStatus('#bZipStatus', 'exporting ' + (i + 1) + ' of ' + list.length + '…', 'busy');
-        files.push({ name: 'stl/' + fn + (it.tool === 'jaw' ? '-x2' : '') + '.stl', data: await window.BM_CAD.call('file', { p: b.p, tool: it.tool, index: it.index, format: 'stl', name: fn }) });
+        files.push({ name: 'stl/' + fn + (PAIR[it.tool] ? '-x2' : '') + '.stl', data: await window.BM_CAD.call('file', { p: b.p, tool: it.tool, index: it.index, format: 'stl', name: fn }) });
         files.push({ name: 'step/' + fn + '.step', data: await window.BM_CAD.call('file', { p: b.p, tool: it.tool, index: it.index, format: 'step', name: fn }) });
       }
       files.push({ name: 'step/assembly-punching-set.step', data: await window.BM_CAD.call('assembly', { p: b.p, name: 'punch' }) });
       files.push({ name: 'step/assembly-gluing-press.step', data: await window.BM_CAD.call('assembly', { p: b.p, name: 'press' }) });
       var notes = ['BookMaker binding tools', '', 'Spine: ' + b.p.spine + ' mm', 'Holes, mm from head: ' + b.q.stations.map(function (s) { return s.x; }).join(', '), '', 'PRINT (already turned the right way, no supports)']
-        .concat(list.map(function (it) { return '- ' + fileName(it.tool, it.index, it.count) + ': ' + ORIENT[it.tool] + (it.tool === 'jaw' ? ', print 2, 4 walls, 30 % infill' : ', 3 walls, 15 % infill'); }),
-          ['Press jaws fit blocks from ' + b.q.range[0] + ' to ' + b.q.range[1] + ' mm thick.', 'The nut pockets end in one thin layer. Push the nut down to it and drive the screw through.', '', 'BUY'], shopping(b).map(function (r) { return '- ' + r[0] + ': ' + r[1]; }));
+        .concat(list.map(function (it) { return '- ' + fileName(it.tool, it.index, it.count) + ': ' + ORIENT[it.tool] + (PAIR[it.tool] ? ', print 2' : '') + ', 3 walls, 15 % infill'; }),
+          ['The trusses fit any thickness of book at this spine height. The ' + b.q.arm + ' mm spacers fit blocks from ' + b.q.range[0] + ' to ' + b.q.range[1] + ' mm.', 'The nut pockets end in one thin layer. Push the nut down to it and drive the screw through.', 'Loosen the screws once the glue is dry: PLA slowly gives way under load.', '', 'BUY'], shopping(b).map(function (r) { return '- ' + r[0] + ': ' + r[1]; }));
       files.push({ name: 'print-notes.txt', data: new TextEncoder().encode(notes.join('\n') + '\n') });
       save(zip(files), 'bookmaker-binding-tools-' + core.round(b.p.spine) + 'mm.zip');
       setStatus('#bZipStatus', '');
@@ -338,10 +344,11 @@
 
   // --- Wiring ---------------------------------------------------------------
   segmented('#bSize', function (v) { $('#bSpine').value = v; update(); });
+  segmented('#bPaper', function (v) { opt.paper = v; update(); });
   segmented('#bStitch', function (v) { opt.stitch = v; sewStep = 0; update(); });
   segmented('#bHoles', function (v) { opt.holes = Number(v); update(); });
   segmented('#bBed', function (v) { opt.bed = Number(v); update(); });
-  ['#bPliegos', '#bSheets', '#bBlock', '#bSpine', '#bCount', '#bWidth', '#bKettle', '#bCustom', '#bNeedle', '#bNeedleLen', '#bClear'].forEach(function (id) {
+  ['#bPliegos', '#bSheets', '#bGsm', '#bBlock', '#bSpine', '#bCount', '#bWidth', '#bKettle', '#bCustom', '#bNeedle', '#bNeedleLen', '#bClear'].forEach(function (id) {
     $(id).addEventListener('input', update);
   });
 
