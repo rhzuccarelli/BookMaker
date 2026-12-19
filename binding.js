@@ -69,6 +69,7 @@
       pliegos: opt.stitch === 'pamphlet' ? 1 : whole('#bPliegos', 1, 60),
       sheets: whole('#bSheets', 1, 8),
       gsm: num('#bGsm'),
+      lip: num('#bLip'),
       coated: opt.paper === 'coated',
       block: num('#bBlock') || 0, // 0 = estimate from the paper
       bed: opt.bed,
@@ -245,6 +246,7 @@
     var rows = [['sewing needle', 'Ø ' + b.p.needle + ' × ' + b.p.needleLength + ' mm, and a drop of superglue']];
     var laps = 4 * (b.q.truss.pieces.length - 1); // two screws per lap, two jaws
     rows.push(['screws', 2 + laps + ' × M4 × ' + core.D.m4.length + ' DIN 965'], ['nuts', 2 + laps + ' × M4']);
+    rows.push(['soft band', 'self-adhesive foam or felt, 10 × 2 mm, 2 × ' + Math.round(b.p.spine) + ' mm']);
     rows.push(['to tighten', 'cross-head driver, size 2']);
     return rows;
   }
@@ -348,7 +350,7 @@
   segmented('#bStitch', function (v) { opt.stitch = v; sewStep = 0; update(); });
   segmented('#bHoles', function (v) { opt.holes = Number(v); update(); });
   segmented('#bBed', function (v) { opt.bed = Number(v); update(); });
-  ['#bPliegos', '#bSheets', '#bGsm', '#bBlock', '#bSpine', '#bCount', '#bWidth', '#bKettle', '#bCustom', '#bNeedle', '#bNeedleLen', '#bClear'].forEach(function (id) {
+  ['#bPliegos', '#bSheets', '#bGsm', '#bLip', '#bBlock', '#bSpine', '#bCount', '#bWidth', '#bKettle', '#bCustom', '#bNeedle', '#bNeedleLen', '#bClear'].forEach(function (id) {
     $(id).addEventListener('input', update);
   });
 

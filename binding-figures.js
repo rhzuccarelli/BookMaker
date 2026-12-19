@@ -115,7 +115,7 @@ window.BM_FIG = (function () {
   /* 05 — gluing press: where it presses, then load and glue */
   function press() {
     var o = '';
-    // Section: the folds are fatter than the pages, so a narrow lip presses right on them.
+    // Section: a thin lip at the folds, and foam that holds the pages below it.
     function block(cx, y, len) {
       var s = '';
       for (var i = 0; i < 4; i++) {
@@ -129,7 +129,8 @@ window.BM_FIG = (function () {
       var s = '', k = flip ? -1 : 1;
       [1, -1].forEach(function (m) {
         var x = cx + m * (17 + gap);
-        s += path([[x, y], [x + m * 46, y], [x + m * 46, y + k * 34], [x + m * 4, y + k * 34], [x + m * 4, y + k * 10], [x, y + k * 10]], 'tl', true);
+        s += path([[x, y], [x + m * 46, y], [x + m * 46, y + k * 34], [x + m * 4, y + k * 34], [x + m * 4, y + k * 3], [x, y + k * 3]], 'tl', true);
+        s += path([[x + m * 4, y + k * 5], [x - m * 0.5, y + k * 5], [x - m * 0.5, y + k * 31], [x + m * 4, y + k * 31]], 'tl2', true); // soft band
       });
       return s;
     }
@@ -140,7 +141,7 @@ window.BM_FIG = (function () {
     // Pressing.
     o += block(280, 40, 78) + jaws(280, 40, false, 0);
     o += arrow(228, 45, 258, 45) + arrow(332, 45, 302, 45);
-    o += text(280, 20, 'the lip closes the folds', 'middle', 'txa') + text(280, 138, 'tighten both screws', 'middle');
+    o += text(280, 20, 'foam holds the pages flat', 'middle', 'txa') + text(280, 138, 'tighten both screws', 'middle');
     // Glue.
     o += block(468, 40, 78) + jaws(468, 40, false, 0);
     o += '<path class="gl" d="M448 40q20 -9 40 0z"/>' + line(451, 40, 404, 40, 'ac') + line(485, 40, 532, 40, 'ac');

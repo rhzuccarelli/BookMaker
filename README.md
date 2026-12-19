@@ -57,8 +57,9 @@ book:
 - **Punching cradle** — a 90° trough with a fence at the head.
 - **Hole rule** — sits inside the open fold and guides the needle to each hole.
 - **Awl handle** — holds a sewing needle; its nose stops on the rule.
-- **Gluing press** — two flat trusses with a narrow lip that closes right on the
-  folds. They are bowed by as much as they bend, so the middle presses too.
+- **Gluing press** — two flat trusses with a thin lip at the folds and a step below
+  it for a strip of foam, which keeps the pliegos from slipping. They are bowed by
+  as much as they bend, so the middle presses too.
 - **Spacers** — carry the nuts and set the thickness, in 3 mm steps. Change these
   for another book and keep the trusses.
 

@@ -18,9 +18,10 @@ window.BM_CORE_FACTORY = function () {
     awl: { body: 16, nose: 7, length: 64, travel: 4 },
     /*
      * Gluing press: a truss seen from above, lying flat. `tip` is the depth of its ends,
-     * `end` how far it runs past the book, `lip` the strip that touches the folds.
+     * `end` how far it runs past the book, `relief` how far the
+     * lip stands out; the step below it takes a soft band. Lip height is a setting.
      */
-    jaw: { height: 13, tip: 7, end: 13.6, boltX: 7, wall: 5.5, seat: 3, lip: 3, relief: 0.6, inner: 2.8, outer: 2.8, web: 1.6, bay: 26, lap: 26, lapBolt: 4.2 },
+    jaw: { height: 13, tip: 7, end: 13.6, boltX: 7, wall: 5.5, seat: 3, relief: 0.5, inner: 2.8, outer: 2.8, web: 1.6, bay: 26, lap: 26, lapBolt: 4.2 },
     // Spacer: a flanged sleeve with the nut near its tip. `step` is the thickness between sizes.
     spacer: { w: 10.2, h: 9.6, flangeW: 12.7, flangeH: 12.6, flange: 2, step: 3 },
     // M4 × 16 DIN 965 (90° countersunk; length includes the head), DIN 934 nut. `bore` is the driver access.
@@ -171,6 +172,7 @@ window.BM_CORE_FACTORY = function () {
 
     if (p.block && !(p.block >= 0.5 && p.block <= 120)) errors.push('Block thickness must be between 0.5 and 120 mm.');
 
+    if (!(p.lip >= 0.2 && p.lip <= 6)) errors.push('Lip height must be between 0.2 and 6 mm.');
     if (!(p.gsm >= 30 && p.gsm <= 400)) errors.push('Paper weight must be between 30 and 400 g/m².');
 
     var fold = Math.max(D.paper, round(p.sheets * caliper(p) + 0.3)); // one open pliego, each side of the fold

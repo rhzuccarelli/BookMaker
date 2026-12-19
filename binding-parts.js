@@ -165,8 +165,9 @@ window.BM_PARTS_FACTORY = function (cad, core) {
 
   /*
    * 4 · Gluing-press jaw: a truss in plan, book at y = 0, spine at z = 0.
-   * It bows towards the book by the amount it bends when clamped. Only a lip at
-   * the top touches, right on the folds, which are the thickest part of the book.
+   * It bows towards the book by the amount it bends when clamped. A thin lip
+   * at the top lines up the folds; the step below it holds a strip of foam, which
+   * keeps the pages flat so the pliegos cannot slip past each other.
    */
   function jaw(q) {
     var j = D.jaw, m = D.m4, t = q.truss, sp = D.spacer;
@@ -197,9 +198,9 @@ window.BM_PARTS_FACTORY = function (cad, core) {
       solid = solid.fuse(poly([[x0, 1], [x1, 1], [x1, core.arch(t, x1) - 1], [x, core.arch(t, x) - 0.5], [x0, core.arch(t, x0) - 1]], 'XY', [0, 0, -H]).extrude(H));
     });
 
-    // Below the lip the jaw steps back, so it never squeezes the pages.
+    // Below the lip the jaw steps back, leaving room for the soft band.
     solid = solid.cut(cad.draw([0, -3]).lineTo([h, -3]).lineTo([h, j.relief]).threePointsArcTo([0, j.relief], [mid, j.relief - t.camber]).close()
-      .sketchOnPlane('XY', low).extrude(H + 1 - j.lip));
+      .sketchOnPlane('XY', low).extrude(H + 1 - q.p.lip));
 
     // Head end: clearance hole, 90° countersink, driver access.
     var cone = (m.bore - m.hole) / 2;
