@@ -12,6 +12,23 @@
 
   /* Runs inside the worker. Receives its dependencies as factories. */
   function workerMain(cadFactory, coreFactory, partsFactory) {
+    /*
+     * The exporters return Blobs, which Safari cannot read here on a file:// page.
+     * Inside this worker a Blob is therefore just its bytes.
+     */
+    self.Blob = function (chunks, options) {
+      var list = (chunks || []).map(function (c) {
+        if (typeof c === 'string') return new TextEncoder().encode(c);
+        if (c instanceof ArrayBuffer) return new Uint8Array(c);
+        return new Uint8Array(c.buffer, c.byteOffset, c.byteLength);
+      });
+      var out = new Uint8Array(list.reduce(function (n, c) { return n + c.length; }, 0));
+      list.reduce(function (at, c) { out.set(c, at); return at + c.length; }, 0);
+      this.size = out.length;
+      this.type = (options && options.type) || '';
+      this.arrayBuffer = function () { return Promise.resolve(out.buffer); };
+    };
+
     var cad = cadFactory();
     var core = coreFactory();
     var parts = null;
@@ -35,7 +52,12 @@
         var bin = atob(d.wasm);
         var bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        var wasm = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        // Feed the bytes in directly: Safari cannot read a Blob in a worker on a file:// page.
+        var gunzip = new DecompressionStream('gzip');
+        var writer = gunzip.writable.getWriter();
+        writer.write(bytes).catch(function () {}); // a failure also surfaces on the reading side
+        writer.close().catch(function () {});
+        var wasm = await new Response(gunzip.readable).arrayBuffer();
         var oc = await new Promise(function (resolve, reject) {
           cad.init({
             print: function () {}, // the STEP writer is chatty
